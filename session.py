@@ -211,7 +211,9 @@ class DesktopSession:
             session.frame = frame
         return frame, capture.image
 
-    async def act(self, owner: Owner, options: dict) -> InputResult:
+    async def act(
+        self, owner: Owner, options: dict, *, full_screen_after: bool = False
+    ) -> InputResult:
         session = self._require(owner)
         if session.read_only:
             raise DesktopError(
@@ -244,7 +246,7 @@ class DesktopSession:
                 capture = self._capture(
                     guard,
                     frame.monitor,
-                    frame.region,
+                    None if full_screen_after else frame.region,
                     self.image_max_side,
                     expected_display=frame.state.displays[frame.monitor - 1],
                 )
