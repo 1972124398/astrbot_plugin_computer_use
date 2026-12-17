@@ -1,0 +1,65 @@
+{
+  "enabled": {
+    "type": "bool",
+    "description": "启用 computer_use 聊天技能",
+    "default": true
+  },
+  "access_mode": {
+    "type": "string",
+    "description": "AI 在私聊中的使用方式",
+    "hint": "手动授权需要 /cu start。自动观察允许 AI 按需看屏幕。自动操作允许 AI 按需查看和操作；两种自动模式都可以直接用自然语言。",
+    "options": ["manual", "auto_view", "auto_control"],
+    "labels": ["手动授权", "自动观察", "自动操作"],
+    "default": "manual"
+  },
+  "operator_provider": {
+    "type": "string",
+    "description": "电脑操作模型",
+    "hint": "为电脑能力选择支持图像输入和函数调用的模型。留空时跟随当前私聊的聊天模型。聊天时沿用机器人自身的人格和说话方式。",
+    "_special": "select_provider",
+    "default": ""
+  },
+  "operator_max_calls": {
+    "type": "int",
+    "description": "每次桌面协助的工具调用上限",
+    "hint": "支持 2–24 次，截图也计入。日常查看和少量操作建议用默认值。",
+    "default": 10
+  },
+  "operator_timeout_seconds": {
+    "type": "int",
+    "description": "每次桌面协助的最长时间（秒）",
+    "hint": "支持 15–180 秒。达到上限会停止本次协助。",
+    "default": 75
+  },
+  "allow_input": {
+    "type": "bool",
+    "description": "允许开启鼠标和键盘控制",
+    "hint": "关闭时，管理员仍可开启只读会话并截图。",
+    "default": true
+  },
+  "allowed_sessions": {
+    "type": "list",
+    "description": "允许操作的管理员私聊会话",
+    "hint": "仅管理员私聊可使用。留空时接受各平台的管理员私聊；可以在列表中选定会话，或从 /cu status 查完整 ID。",
+    "_special": "umo",
+    "default": []
+  },
+  "session_minutes": {
+    "type": "int",
+    "description": "手动开启后的有效时长（分钟）",
+    "hint": "支持 1–30 分钟。再次发送 start 可续期。",
+    "default": 5
+  },
+  "preferred_monitor": {
+    "type": "int",
+    "description": "日常查看优先使用的屏幕",
+    "hint": "0 为主屏。可用 /cu status 查其他屏幕编号。优先屏幕断开时回到主屏。",
+    "default": 0
+  },
+  "image_max_side": {
+    "type": "int",
+    "description": "返回截图最长边（像素）",
+    "hint": "支持 720–2560。大屏文字过小可调高，或让模型截取指定区域。",
+    "default": 1600
+  }
+}
