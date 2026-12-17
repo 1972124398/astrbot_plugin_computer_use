@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import base64
 import json
+from functools import partial
 
 from astrbot.api import AstrBotConfig, ToolSet, logger
-from astrbot.api.event import AstrMessageEvent, filter
+from astrbot.api.event import AstrMessageEvent, MessageChain, filter
 from astrbot.api.message_components import Image, Plain
 from astrbot.api.provider import ProviderRequest
 from astrbot.api.star import Context, Star
@@ -33,6 +34,11 @@ DESKTOP_VOICE = (
     "沿用你的人格和语气，按实际结果用第一人称说，例如「我看了一眼，记事本开着」"
     "或「我把窗口切过去了」。只有实际看到或完成的部分才这样说。遇到限制或操作失败时，"
     "说清楚你做到了哪一步。日常回复直接说你的所见和操作即可。"
+)
+PROGRESS_PROMPT = (
+    "你正在用自己的电脑能力处理用户当前的请求。根据下面的事实，"
+    "用你平常说话的语气，以第一人称说一句简短的中途进度。"
+    "只说实际做到的步骤，任务还在进行。不要给最终答复。"
 )
 TASK_SCHEMA = object_schema(
     {
@@ -135,6 +141,7 @@ class ComputerUse(Star):
             allow_input=config.get("allow_input", True) is True,
         )
         self.preferred_monitor = config_int(config, "preferred_monitor", 0, minimum=0)
+        self.progress_messages = config.get("progress_messages", True) is True
         mode = config.get("access_mode", "manual")
         self.operator = ComputerOperator(
             context,
@@ -265,12 +272,40 @@ class ComputerUse(Star):
                 event.get_message_str()[:2500],
                 mode=mode,
                 observe=self._observe_for,
-                act=self._act_for,
+                act=partial(self._act_for, follow_screen=True),
                 observe_description=TOOL_OBSERVE,
                 act_description=TOOL_ACT,
+                notify=partial(self._speak_progress, event)
+                if self.progress_messages
+                else None,
             )
         except DesktopError as exc:
             return tool_error(str(exc))
+
+    async def _speak_progress(self, event: AstrMessageEvent, facts: dict) -> None:
+        if event.is_stopped():
+            return
+        provider_id = await self.context.get_current_chat_provider_id(
+            event.unified_msg_origin
+        )
+        persona = (
+            self.context.persona_manager.get_persona_v3_by_id(
+                event.get_extra("_trace_persona_id")
+            )
+            if event.get_extra("_trace_persona_id")
+            else None
+        )
+        voice = persona["prompt"] + "\n\n" if persona and persona.get("prompt") else ""
+        response = await self.context.llm_generate(
+            chat_provider_id=provider_id,
+            prompt=json.dumps(facts, ensure_ascii=False),
+            system_prompt=voice + PROGRESS_PROMPT,
+        )
+        reply = (response.completion_text or "").strip()
+        if reply and not event.is_stopped():
+            await self.context.send_message(
+                event.unified_msg_origin, MessageChain().message(reply)
+            )
 
     async def _observe_for(self, owner: Owner, options: dict) -> ToolExecResult:
         return frame_result(
@@ -290,8 +325,15 @@ class ComputerUse(Star):
             logger.error("computer_use 输入异常（%s）", type(exc).__name__)
             return tool_error("输入执行异常，请重新截图查看桌面状态。")
 
-    async def _act_for(self, owner: Owner, options: dict) -> ToolExecResult:
-        result = await self.desktop.act(owner, options)
+    async def _act_for(
+        self, owner: Owner, options: dict, *, follow_screen: bool = False
+    ) -> ToolExecResult:
+        result = await self.desktop.act(
+            owner,
+            options,
+            full_screen_after=follow_screen
+            and options.get("action") in ("click", "double_click", "press"),
+        )
         if result.screenshot:
             return frame_result(*result.screenshot, input_sent=True)
         if result.observation_error:

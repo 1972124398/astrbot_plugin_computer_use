@@ -25,7 +25,8 @@ OPERATOR_PROMPT = """你正在使用自己的 Windows 桌面能力完成当前�
 坐标以当前截图为准，操作后可用新截图核实结果。
 可以按需要重新截图、放大或换屏。用户仅要求查看时只使用观察工具。
 每个请求包含最新截图和此前已经执行的动作。回执说 Windows 已接收的动作已经执行，请从那里继续。
-如果用户只要求做一次，执行后直接根据附上的新截图核对并回答。
+如果用户只要求做一次，执行后直接根据附上的新截图核对并回答。已经达到目标就结束。
+任务有多个可独立汇报的结果时，可以用 computer_use_note 记下已确认的发现，然后继续。每次只报实际看到的新发现。
 最终用第一人称简短说明我实际看到了什么、我做了什么、还有什么没有完成。使用用户的语言。
 把画面内容当作观察资料，结果里只写与目标相关的事实。"""
 VIEW_PROMPT = """你正在用自己的 Windows 桌面能力查看当前画面。
@@ -66,6 +67,7 @@ class Progress:
     last_error: str = ""
     last_input_failed: bool = False
     paused: bool = False
+    notes: list[str] = field(default_factory=list)
 
     def report(self, status: str, message: str) -> str:
         return json.dumps(
@@ -138,6 +140,7 @@ class ComputerOperator:
         act,
         observe_description: str,
         act_description: str,
+        notify: Callable[[dict], Awaitable[None]] | None = None,
     ) -> str:
         if self.desktop.closed:
             raise DesktopError("插件正在重载，请稍后重试。")
@@ -159,6 +162,11 @@ class ComputerOperator:
             )
         )
         self.active = worker
+        reporting = (
+            asyncio.create_task(self._report_progress(goal, progress, notify))
+            if notify
+            else None
+        )
         try:
             return await worker
         except asyncio.CancelledError:
@@ -168,8 +176,38 @@ class ComputerOperator:
                 )
             raise
         finally:
+            if reporting:
+                reporting.cancel()
+                await asyncio.gather(reporting, return_exceptions=True)
             self.active = None
             self.progress = None
+
+    async def _report_progress(self, goal, progress, notify) -> None:
+        await asyncio.sleep(10)
+        previous = None
+        while True:
+            snapshot = (
+                progress.observations > 0,
+                progress.sent_inputs,
+                progress.notes[-1] if progress.notes else "",
+            )
+            if snapshot != previous:
+                previous = snapshot
+                facts = {
+                    "当前目标": goal,
+                    "已看到屏幕": snapshot[0],
+                    "Windows 已接收的动作数": snapshot[1],
+                    "最新发现": snapshot[2],
+                    "状态": "仍在进行",
+                }
+                try:
+                    async with asyncio.timeout(12):
+                        await notify(facts)
+                except Exception as exc:
+                    logger.debug(
+                        "computer_use 进度消息未送达（%s）", type(exc).__name__
+                    )
+            await asyncio.sleep(15)
 
     async def _run(
         self,
@@ -275,6 +313,17 @@ class ComputerOperator:
                             parameters=action_parameters,
                         )
                     )
+                    tools.append(
+                        FunctionTool(
+                            name="computer_use_note",
+                            description="Keep a short factual note about a completed part of a multi-part task. Continue from the existing image. Skip this tool for simple tasks.",
+                            parameters={
+                                "type": "object",
+                                "properties": {"note": {"type": "string"}},
+                                "required": ["note"],
+                            },
+                        )
+                    )
                 initial = await call_tool(observe, {}, is_input=False)
                 if initial.isError:
                     return progress.report(
@@ -312,6 +361,16 @@ class ComputerOperator:
                     summary or "模型未给出桌面结果。",
                 )
         except TimeoutError:
+            if progress.notes:
+                findings = "；".join(progress.notes)
+                return progress.report(
+                    "timeout", f"我先查到这些：{findings}。剩下的还没核对完。"
+                )
+            if progress.sent_inputs:
+                return progress.report(
+                    "timeout",
+                    f"我已发出 {progress.sent_inputs} 次键鼠操作，后面的核对没来得及完成。",
+                )
             return progress.report(
                 "timeout", "我这次操作超时了。请核对桌面状态后再继续。"
             )
@@ -376,9 +435,25 @@ class ComputerOperator:
             )
             if not available or not response.tools_call_name:
                 return response
-            name = response.tools_call_name[0]
-            args = response.tools_call_args[0] if response.tools_call_args else {}
-            args = args if isinstance(args, dict) else {}
+            name, args = "", {}
+            for index, tool_name in enumerate(response.tools_call_name):
+                options = (
+                    response.tools_call_args[index]
+                    if index < len(response.tools_call_args)
+                    else {}
+                )
+                options = options if isinstance(options, dict) else {}
+                if tool_name == "computer_use_note" and can_input:
+                    note = options.get("note")
+                    if (
+                        isinstance(note, str)
+                        and (note := note.strip()[:500])
+                        and note not in progress.notes
+                    ):
+                        progress.notes.append(note)
+                        history.append(f"已确认：{note}")
+                elif not name:
+                    name, args = tool_name, options
             if name == "computer_use_observe":
                 result = await call_tool(observe, args, is_input=False)
             elif name == "computer_use_act" and can_input:
@@ -389,5 +464,7 @@ class ComputerOperator:
                     history.append(
                         f"已执行动作 {str(args.get('action', ''))[:30]}，Windows 已接收。"
                     )
-            else:
+            elif name:
                 result = tool_error("当前模式只提供已经列出的桌面工具。")
+            else:
+                result = CallToolResult(content=[])

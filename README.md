@@ -52,6 +52,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\install-desktop-helper.ps1 -Pyth
 | `enabled` | `true` | 启用桌面技能 |
 | `access_mode` | 手动授权 | 可选手动授权、自动观察、自动操作。升级后默认为手动授权 |
 | `operator_provider` | 跟随当前会话 | 从 AstrBot 已配置的模型中选择专门看屏幕和操作的模型 |
+| `progress_messages` | `true` | 较长操作会把已完成的步骤交给当前聊天模型，由她按原人格发简短进度 |
 | `operator_timeout_seconds` | `75` | 单次协助最长时间，也受 AstrBot 主聊天工具超时设置约束 |
 | `allow_input` | `true` | 设为 `false` 时仅允许截图 |
 | `allowed_sessions` | 空列表 | 可填写一个或多个 `/cu status` 显示的完整会话 ID。留空时接受所有 AstrBot 管理员私聊 |
@@ -70,6 +71,8 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\install-desktop-helper.ps1 -Pyth
 `computer_use_act` 每次执行一个动作，使用最新截图。模型在桌面任务中可以省略 `frame_id`，直接调用底层工具时需要传入它。鼠标坐标以返回图片的左上角为原点，插件会处理缩放和裁剪。窗口位置、键盘焦点或显示器布局发生变化时，需要获取新截图。
 
 动作成功后默认返回新截图和新 `frame_id`。可用 `observe_after=false` 只取操作回执。如果输入已经提交但截图失败，工具会提示先重新观察，便于核对结果。长文本分段发送，控件失去焦点时中断并报告已提交的字符数。
+
+自然语言任务中，点击或按键后默认回到同一显示器的全屏截图，模型可以看到界面切换后的结果。耗时任务中，主对话模型会根据已完成的动作和确认过的发现发送进度。超时后，已记录的发现会随结果返回。
 
 | `action` | 参数 |
 | --- | --- |
