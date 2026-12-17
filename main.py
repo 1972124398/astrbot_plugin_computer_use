@@ -261,7 +261,6 @@ class ComputerUse(Star):
             ):
                 return tool_error("请提供简短的桌面目标，并选择 view 或 control。")
             return await self.operator.run(
-                event,
                 owner,
                 goal.strip(),
                 event.get_message_str()[:2500],
