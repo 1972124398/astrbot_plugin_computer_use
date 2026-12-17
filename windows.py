@@ -140,6 +140,16 @@ def text_events(text: str) -> list[Input]:
     return events
 
 
+def process_session_id() -> int:
+    kernel = ct.WinDLL("kernel32", use_last_error=True)
+    kernel.ProcessIdToSessionId.argtypes = (wt.DWORD, ct.POINTER(wt.DWORD))
+    kernel.ProcessIdToSessionId.restype = wt.BOOL
+    session = wt.DWORD()
+    if not kernel.ProcessIdToSessionId(kernel.GetCurrentProcessId(), ct.byref(session)):
+        raise DesktopError("无法读取当前 Windows 会话。")
+    return session.value
+
+
 class WindowsDesktop:
     def __init__(self):
         self.user = ct.WinDLL("user32", use_last_error=True)

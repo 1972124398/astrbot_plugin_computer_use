@@ -17,7 +17,17 @@
 3. 打开 **插件 → computer_use → 配置**，将「AI 在私聊中的使用方式」设为「自动观察」或「自动操作」，并按需要选择「电脑操作模型」。保存并重载插件后，在管理员私聊里直接交代。
 4. 如果当前人格限制了工具，开放 `computer_use_task`，并在人格能力中选用插件附带的 `computer-use` Skill。主聊天模型需要支持函数调用，电脑操作模型需要同时支持图像输入和函数调用。电脑模型留空时，由当前会话的聊天模型处理两部分工作。
 
-需要 **Windows 10 1703 或更新版本、AstrBot 4.29.4+（4.x）和 Python 3.12+**。AstrBot 进程需要运行在已登录、解锁、保持连接的 Windows 交互会话中。部署在 Docker、Linux 或远程服务器上的实例无法通过本插件控制你的 Windows 桌面。Windows UAC 界面和更高权限的窗口受系统输入限制。
+需要 **Windows 10 1703 或更新版本、AstrBot 4.29.4+（4.x）和 Python 3.12+**。AstrBot 跑在登录桌面时可以直接操作；同机 Windows 服务或「不管用户是否登录都运行」的计划任务，通过桌面助手连接。桌面需要已登录并解锁。Windows UAC 界面和更高权限窗口仍受系统限制。
+
+### AstrBot 在 Windows 后台运行时
+
+用运行 AstrBot 的同一 Windows 账户登录，从解压后的安装包目录执行一次。将示例路径改为 AstrBot 使用的 Python。
+
+```powershell
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\install-desktop-helper.ps1 -Python "C:\AstrBot\.venv\Scripts\python.exe"
+```
+
+脚本会启动助手，并让它在该账户登录后自启。它通过本机命名管道连接 AstrBot。安装后在私聊发 `/cu status` 或直接请她看看屏幕。宿主是 Docker、Linux 或异机时，本地助手模式不适用。
 
 ## 私聊命令
 

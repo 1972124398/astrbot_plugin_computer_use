@@ -82,7 +82,12 @@ class Frame:
 def get_backend():
     if sys.platform != "win32":
         raise DesktopError("当前版本需要运行在有交互桌面的 Windows 10/11 上。")
-    from .windows import WindowsDesktop
+    from .windows import WindowsDesktop, process_session_id
+
+    if process_session_id() == 0:
+        from .desktop_bridge import DesktopBridge
+
+        return DesktopBridge()
 
     return WindowsDesktop()
 
