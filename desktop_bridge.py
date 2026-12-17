@@ -55,13 +55,16 @@ def _state(data: dict) -> DesktopState:
 class DesktopBridge:
     def _request(self, command: str, *, guard=None, **options):
         pipe, key = _credentials()
+        payload = json.dumps(
+            {"command": command, **options}, ensure_ascii=False
+        ).encode("utf-8")
+        if len(payload) > 65536:
+            raise DesktopError("这段输入超过桌面助手单次传输容量，请分段发送。")
         try:
             with Client(pipe, family="AF_PIPE", authkey=key) as connection:
                 if guard:
                     guard()
-                connection.send_bytes(
-                    json.dumps({"command": command, **options}).encode()
-                )
+                connection.send_bytes(payload)
                 for _ in range(300):
                     if guard:
                         guard()

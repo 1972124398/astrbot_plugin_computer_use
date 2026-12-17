@@ -1,7 +1,7 @@
 name: astrbot_plugin_computer_use
 display_name: computer_use
 author: W1
-version: "1.1.2"
+version: "1.1.3"
 desc: 在私聊里让 AstrBot 按需查看或操作 Windows 桌面，支持独立的电脑操作模型。
 short_desc: 自然语言操控 Windows 桌面的聊天技能。
 category: utility

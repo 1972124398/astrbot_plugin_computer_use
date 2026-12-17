@@ -19,7 +19,6 @@ from .desktop import (
     validate_options,
 )
 
-FRAME_LIFETIME = 120
 POST_ACTION_DELAY = 0.22
 
 
@@ -220,11 +219,7 @@ class DesktopSession:
             )
         args = action_args(options)
         frame = session.frame
-        if (
-            frame is None
-            or options["frame_id"] != frame.id
-            or time.monotonic() - frame.captured_at >= FRAME_LIFETIME
-        ):
+        if frame is None or options["frame_id"] != frame.id:
             raise DesktopError(
                 "截图已失效。请调用 computer_use_observe 获取一张新截图。"
             )
@@ -239,8 +234,6 @@ class DesktopSession:
                 raise DesktopError("桌面操作已取消。")
 
         def execute():
-            if time.monotonic() - frame.captured_at >= FRAME_LIFETIME:
-                raise DesktopError("截图已过期，请重新观察。")
             guard()
             self.backend.execute(frame, options["action"], args, guard)
             if not options.get("observe_after", True):

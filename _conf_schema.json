@@ -19,16 +19,10 @@
     "_special": "select_provider",
     "default": ""
   },
-  "operator_max_calls": {
-    "type": "int",
-    "description": "每次桌面协助的工具调用上限",
-    "hint": "支持 2–24 次，截图也计入。日常查看和少量操作建议用默认值。",
-    "default": 10
-  },
   "operator_timeout_seconds": {
     "type": "int",
     "description": "每次桌面协助的最长时间（秒）",
-    "hint": "支持 15–180 秒。达到上限会停止本次协助。",
+    "hint": "达到所设时间会停止本次协助。也受 AstrBot 主聊天工具超时设置约束。",
     "default": 75
   },
   "allow_input": {
@@ -47,7 +41,7 @@
   "session_minutes": {
     "type": "int",
     "description": "手动开启后的有效时长（分钟）",
-    "hint": "支持 1–30 分钟。再次发送 start 可续期。",
+    "hint": "再次发送 start 可续期。",
     "default": 5
   },
   "preferred_monitor": {
@@ -59,7 +53,7 @@
   "image_max_side": {
     "type": "int",
     "description": "返回截图最长边（像素）",
-    "hint": "支持 720–2560。大屏文字过小可调高，或让模型截取指定区域。",
+    "hint": "大屏文字过小可调高，或让模型截取指定区域。",
     "default": 1600
   }
 }
