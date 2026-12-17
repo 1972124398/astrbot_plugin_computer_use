@@ -29,6 +29,7 @@ HELP = (
 DESKTOP_TOOL_NAMES = {"computer_use_task", "computer_use_observe", "computer_use_act"}
 DESKTOP_VOICE = (
     "电脑使用是你自己的能力。对话需要看屏幕或操作时，用这项能力完成当前目标。"
+    "通常只需给出目标，你可以先看屏幕，再按需要操作。"
     "沿用你的人格和语气，按实际结果用第一人称说，例如「我看了一眼，记事本开着」"
     "或「我把窗口切过去了」。只有实际看到或完成的部分才这样说。遇到限制或操作失败时，"
     "说清楚你做到了哪一步。日常回复直接说你的所见和操作即可。"
@@ -37,21 +38,20 @@ TASK_SCHEMA = object_schema(
     {
         "goal": {
             "type": "string",
-            "description": "用一句话说明当前对话需要从电脑上获得什么，或需要操作什么。",
+            "description": "用一句话写清用户最终想看到或完成什么，保留指定窗口、标签页和限制。",
         },
         "mode": {
             "type": "string",
-            "enum": ["view", "control"],
-            "description": "只看屏幕用 view，需要鼠标或键盘用 control。",
+            "enum": ["auto", "view", "control"],
+            "description": "通常省略，由模型按目标决定怎样做。明确只看时用 view，明确需要键鼠权限时用 control。",
         },
     },
     "goal",
-    "mode",
 )
 TOOL_TASK = (
     "你自己的 Windows 桌面能力。当前对话需要桌面信息或操作时直接使用，例如用户问电脑上开着什么，"
     "想打开或调整一个窗口，或者让你在当前应用中输入文字。普通聊天不需要调用。"
-    "用 view 查看屏幕，用 control 操作设备。逐步观察并核实结果。"
+    "通常只传 goal，你可以自行决定先看、切换窗口、滚动或点击。用户明确要求只看时用 view。"
     "自动模式可直接使用。以第一人称回复自己实际看到了什么、做到了哪一步。"
 )
 TOOL_OBSERVE = (
@@ -253,18 +253,18 @@ class ComputerUse(Star):
         try:
             owner = self._owner(event)
             goal = options.get("goal")
-            mode = options.get("mode")
+            mode = options.get("mode", "auto")
             if (
                 not isinstance(goal, str)
                 or not 1 <= len(goal.strip()) <= 1500
-                or mode not in ("view", "control")
+                or mode not in ("auto", "view", "control")
             ):
-                return tool_error("请提供简短的桌面目标，并选择 view 或 control。")
+                return tool_error("请提供一个简短的桌面目标。")
             return await self.operator.run(
                 owner,
                 goal.strip(),
                 event.get_message_str()[:2500],
-                wants_input=mode == "control",
+                mode=mode,
                 observe=self._observe_for,
                 act=self._act_for,
                 observe_description=TOOL_OBSERVE,

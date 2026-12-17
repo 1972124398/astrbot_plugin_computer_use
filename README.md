@@ -64,7 +64,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\install-desktop-helper.ps1 -Pyth
 
 ## 函数工具
 
-`computer_use_task` 接受日常目标和 `view` 或 `control`，并返回实际截图和输入状态的摘要。输入后未能核对画面时，机器人会说明当前结果待确认。配置独立电脑模型后，下面两项底层工具在技能内部使用。
+`computer_use_task` 接受日常目标，并返回实际截图和输入状态的摘要。默认由模型依照当前授权决定如何看屏幕或操作。也可以指定 `view` 仅查看，或指定 `control` 明确要求键鼠权限。输入后未能核对画面时，机器人会说明当前结果待确认。配置独立电脑模型后，下面两项底层工具在技能内部使用。
 
 `computer_use_observe` 返回显示器列表、截图实际宽高、光标在图中的位置和 `frame_id`。从 `monitor: 1` 开始编号，`0` 代表主屏。`region` 的格式为 `[左, 上, 宽, 高]`，按所选屏幕的原始像素填写。`/cu shot` 的截图只发给当前私聊，可以在模型操作之间独立使用。
 
