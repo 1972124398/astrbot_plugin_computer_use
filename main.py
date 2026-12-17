@@ -113,11 +113,11 @@ def frame_result(
     )
 
 
-def bounded_int(
-    config: AstrBotConfig, name: str, default: int, minimum: int, maximum: int
+def config_int(
+    config: AstrBotConfig, name: str, default: int, *, minimum: int = 1
 ) -> int:
     value = config.get(name, default)
-    return min(maximum, max(minimum, value)) if type(value) is int else default
+    return value if type(value) is int and value >= minimum else default
 
 
 class ComputerUse(Star):
@@ -130,19 +130,18 @@ class ComputerUse(Star):
             if isinstance(item, str) and item.strip()
         )
         self.desktop = DesktopSession(
-            minutes=bounded_int(config, "session_minutes", 5, 1, 30),
-            image_max_side=bounded_int(config, "image_max_side", 1600, 720, 2560),
+            minutes=config_int(config, "session_minutes", 5),
+            image_max_side=config_int(config, "image_max_side", 1600),
             allow_input=config.get("allow_input", True) is True,
         )
-        self.preferred_monitor = bounded_int(config, "preferred_monitor", 0, 0, 32)
+        self.preferred_monitor = config_int(config, "preferred_monitor", 0, minimum=0)
         mode = config.get("access_mode", "manual")
         self.operator = ComputerOperator(
             context,
             self.desktop,
             mode=mode if isinstance(mode, str) and mode in MODE_NAMES else "manual",
             provider_id=str(config.get("operator_provider") or "").strip(),
-            max_calls=bounded_int(config, "operator_max_calls", 10, 2, 24),
-            timeout=bounded_int(config, "operator_timeout_seconds", 75, 15, 180),
+            timeout=config_int(config, "operator_timeout_seconds", 75),
         )
         self.tools = []
         if self.enabled:

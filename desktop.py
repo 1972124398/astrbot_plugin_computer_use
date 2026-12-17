@@ -161,8 +161,8 @@ ACTION_FIELDS = {
     "to_y": UNSIGNED,
     "button": {"type": "string", "enum": ["left", "right", "middle"]},
     "direction": {"type": "string", "enum": ["up", "down", "left", "right"]},
-    "steps": {"type": "integer", "minimum": 1, "maximum": 10},
-    "text": {"type": "string", "minLength": 1, "maxLength": 1024},
+    "steps": {"type": "integer", "minimum": 1, "maximum": (2**31 - 1) // 120},
+    "text": {"type": "string", "minLength": 1},
     "keys": {
         "type": "array",
         "minItems": 1,

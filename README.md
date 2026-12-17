@@ -52,13 +52,12 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\install-desktop-helper.ps1 -Pyth
 | `enabled` | `true` | 启用桌面技能 |
 | `access_mode` | 手动授权 | 可选手动授权、自动观察、自动操作。升级后默认为手动授权 |
 | `operator_provider` | 跟随当前会话 | 从 AstrBot 已配置的模型中选择专门看屏幕和操作的模型 |
-| `operator_max_calls` | `10` | 单次协助的工具调用上限，2–24 次 |
-| `operator_timeout_seconds` | `75` | 单次协助最长时间，15–180 秒。仍受 AstrBot 主聊天工具超时设置约束 |
+| `operator_timeout_seconds` | `75` | 单次协助最长时间，也受 AstrBot 主聊天工具超时设置约束 |
 | `allow_input` | `true` | 设为 `false` 时仅允许截图 |
 | `allowed_sessions` | 空列表 | 可填写一个或多个 `/cu status` 显示的完整会话 ID。留空时接受所有 AstrBot 管理员私聊 |
-| `session_minutes` | `5` | 单次会话有效期，1–30 分钟 |
+| `session_minutes` | `5` | 手动授权的有效期，单位为分钟 |
 | `preferred_monitor` | `0` | 技能默认使用的显示器，0 为主屏。所选显示器断开时回到主屏 |
-| `image_max_side` | `1600` | 返回截图的最长边，720–2560 像素 |
+| `image_max_side` | `1600` | 返回截图的最长边，单位为像素 |
 
 套用新配置后重载插件。电脑模型会收到桌面目标、本轮用户文字和作为图片附件发送的最新截图。指定独立模型时，主聊天模型收到结果摘要。手动使用底层工具时，AstrBot 可能缓存截图并将输入参数写入工具日志。`/cu shot` 会把截图发到当前私聊。
 
@@ -68,7 +67,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\install-desktop-helper.ps1 -Pyth
 
 `computer_use_observe` 返回显示器列表、截图实际宽高、光标在图中的位置和 `frame_id`。从 `monitor: 1` 开始编号，`0` 代表主屏。`region` 的格式为 `[左, 上, 宽, 高]`，按所选屏幕的原始像素填写。`/cu shot` 的截图只发给当前私聊，可以在模型操作之间独立使用。
 
-`computer_use_act` 每次接受一个动作和最新的 `frame_id`。鼠标坐标以返回图片的左上角为原点。插件会自动处理截图缩放和裁剪。每张截图只能执行一次输入。窗口位置、键盘焦点或显示器布局改变后，以及截图超过 120 秒后，需要获取新截图。
+`computer_use_act` 每次执行一个动作，使用最新截图。模型在桌面任务中可以省略 `frame_id`，直接调用底层工具时需要传入它。鼠标坐标以返回图片的左上角为原点，插件会处理缩放和裁剪。窗口位置、键盘焦点或显示器布局发生变化时，需要获取新截图。
 
 动作成功后默认返回新截图和新 `frame_id`。可用 `observe_after=false` 只取操作回执。如果输入已经提交但截图失败，工具会提示先重新观察，便于核对结果。长文本分段发送，控件失去焦点时中断并报告已提交的字符数。
 
@@ -77,8 +76,8 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\install-desktop-helper.ps1 -Pyth
 | `move` | `x`, `y` |
 | `click`, `double_click` | `x`, `y`，可选 `button`（`left`, `right`, `middle`） |
 | `drag` | `x`, `y`, `to_x`, `to_y`，可选 `button` |
-| `scroll` | `x`, `y`, `direction`（`up`, `down`, `left`, `right`），可选 `steps`（1–10，默认 3） |
-| `type` | `text`，最多 1024 字符。换行和制表符会发送 Enter 和 Tab |
+| `scroll` | `x`, `y`, `direction`（`up`, `down`, `left`, `right`），可选 `steps`（默认 3） |
+| `type` | `text`，换行和制表符会发送 Enter 和 Tab |
 | `press` | `keys`，例如 `["ctrl", "a"]`、`["ctrl", "shift", "s"]` 或 `["esc"]` |
 
 [AstrBot 插件开发指南](https://docs.astrbot.app/dev/star/plugin-new.html) · [AstrBot 函数工具](https://docs.astrbot.app/dev/star/guides/ai/tools.html)
